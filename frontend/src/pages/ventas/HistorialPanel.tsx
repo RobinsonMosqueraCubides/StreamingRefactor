@@ -52,7 +52,7 @@ export default function HistorialPanel({
   const [showPasswords, setShowPasswords] = useState<{[key: string]: boolean}>({});
   const { plantillas } = useMetadata();
   const customTemplates = (plantillas || []).filter(
-    (p: any) => !['compra', 'cambio_credenciales', 'cobro', 'corte'].includes(p.nombre)
+    (p: any) => !['compra', 'cambio_credenciales', 'cobro', 'corte', 'renovacion_proveedor'].includes(p.nombre)
   );
   const [waLoading, setWaLoading] = useState<{[key: string]: boolean}>({});
   const [expandedClients, setExpandedClients] = useState<{[key: number]: boolean}>({});

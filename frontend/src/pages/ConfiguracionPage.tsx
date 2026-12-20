@@ -44,17 +44,26 @@ const SYSTEM_TEMPLATES_META: Record<string, { label: string; trigger: string; ba
     defaultMsg:
       'Hola {cliente}, tu suscripción de {plataforma} ha vencido ({fecha_corte}) y los perfiles asociados han sido suspendidos. Realiza tu pago de {monto} COP para reactivarlos.',
   },
+  renovacion_proveedor: {
+    label: 'Aviso de Renovación al Proveedor',
+    trigger: 'Se envía al proveedor desde el modal "Renovar Cuenta Madre" en Inventario.',
+    badge: 'Automático · Proveedor',
+    defaultMsg:
+      'Hola {proveedor}, te aviso que voy a renovar la cuenta de {plataforma} ({usuario}) con fecha de pago {fecha_pago}. Nueva fecha de vencimiento: {fecha_corte}.',
+  },
 };
 
 const AVAILABLE_VARS = [
   { token: '{cliente}', desc: 'Primer nombre del cliente' },
   { token: '{nombre_completo}', desc: 'Nombre completo' },
+  { token: '{proveedor}', desc: 'Nombre del proveedor' },
   { token: '{plataforma}', desc: 'Nombre de la plataforma' },
   { token: '{usuario}', desc: 'Correo de acceso' },
   { token: '{password}', desc: 'Contraseña de acceso' },
   { token: '{perfil}', desc: 'Nombre del perfil' },
   { token: '{pin}', desc: 'PIN del perfil' },
   { token: '{monto}', desc: 'Valor en COP' },
+  { token: '{fecha_pago}', desc: 'Fecha de pago (hoy)' },
   { token: '{fecha_inicio}', desc: 'Fecha inicio/renovación' },
   { token: '{fecha_corte}', desc: 'Fecha de vencimiento' },
   { token: '{detalle_accesos}', desc: 'Bloque de accesos (Compra)' },
@@ -66,14 +75,16 @@ const renderPreview = (text: string) => {
   return text
     .replace(/\[Nombre Cliente\]|\{cliente\}/g, 'Juan')
     .replace(/\{nombre_completo\}/g, 'Juan Pérez')
+    .replace(/\{proveedor\}/g, 'Distribuidor Premium')
     .replace(/\[Plataforma\]|\{plataforma\}/g, 'Netflix')
-    .replace(/\[Email\]|\{usuario\}|\{email\}/g, 'cuenta@ejemplo.com')
+    .replace(/\[Email\]|\{usuario\}|\{email\}|\{correo\}/g, 'cuenta@ejemplo.com')
     .replace(/\[Clave\]|\{password\}|\{clave\}/g, 'Clave123')
     .replace(/\[Perfil\]|\{perfil\}/g, 'Juan')
     .replace(/\[PIN\]|\{pin\}/g, '1234')
     .replace(/\[Monto\]|\{monto\}/g, '15,000.00')
+    .replace(/\{fecha_pago\}/g, '2026-11-15')
     .replace(/\[Fecha Inicio\]|\{fecha_inicio\}/g, '2026-11-15')
-    .replace(/\[Fecha Corte\]|\{fecha_corte\}/g, '2026-12-15')
+    .replace(/\[Fecha Corte\]|\{fecha_corte\}|\{nueva_fecha\}/g, '2026-12-15')
     .replace(/\{detalle_accesos\}/g, sampleAcceso);
 };
 
@@ -204,7 +215,7 @@ export default function ConfiguracionPage() {
         <div>
           <h1 className="text-3xl font-extrabold text-slate-100 tracking-tight">Mensajes Personalizados</h1>
           <p className="text-slate-400 text-sm mt-1">
-            Personaliza los mensajes automáticos de compra, accesos, cobro y corte, o crea tus propias plantillas de WhatsApp.
+            Personaliza los mensajes automáticos de compra, accesos, cobro, corte y renovación a proveedores, o crea tus propias plantillas de WhatsApp.
           </p>
         </div>
         <Button

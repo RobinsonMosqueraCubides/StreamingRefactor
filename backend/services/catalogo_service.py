@@ -143,6 +143,13 @@ DEFAULT_PLANTILLAS = [
             "han sido suspendidos. Realiza tu pago de {monto} COP para reactivarlos."
         ),
     },
+    {
+        "nombre": "renovacion_proveedor",
+        "mensaje": (
+            "Hola {proveedor}, te aviso que voy a renovar la cuenta de {plataforma} ({usuario}) "
+            "con fecha de pago {fecha_pago}. Nueva fecha de vencimiento: {fecha_corte}."
+        ),
+    },
 ]
 
 

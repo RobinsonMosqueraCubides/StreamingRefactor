@@ -4,6 +4,10 @@ import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import { addDaysToDateString, getLocalDateString } from '../../utils/dateUtils';
 import { AlertCircle, MessageCircle } from 'lucide-react';
+import { useMetadata } from '../../context/MetadataContext';
+
+const DEFAULT_RENOVACION_PROVEEDOR_MSG =
+  'Hola {proveedor}, te aviso que voy a renovar la cuenta de {plataforma} ({usuario}) con fecha de pago {fecha_pago}. Nueva fecha de vencimiento: {fecha_corte}.';
 
 const formatWhatsAppTarget = (contacto: string) => {
   return contacto
@@ -37,6 +41,7 @@ export default function RenovacionCuentaModal({
   credencialEmail,
   onSubmit,
 }: RenovacionCuentaModalProps) {
+  const { plantillas } = useMetadata();
   const [newFechaVencimiento, setNewFechaVencimiento] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -76,7 +81,14 @@ export default function RenovacionCuentaModal({
   if (!selectedCuenta) return null;
 
   const fechaPago = getLocalDateString();
-  const message = `Hola ${proveedorNombre || 'Proveedor'}, te aviso que se realizó la renovación el ${fechaPago} de la cuenta de ${plataformaNombre || 'la plataforma'} (${credencialEmail || 'N/A'}). Nueva fecha de vencimiento: ${newFechaVencimiento}.`;
+  const plantillaRenovacion = plantillas.find((p: any) => p.nombre === 'renovacion_proveedor');
+  const templateText = plantillaRenovacion?.mensaje || DEFAULT_RENOVACION_PROVEEDOR_MSG;
+  const message = templateText
+    .replace(/\{proveedor\}/g, proveedorNombre || 'Proveedor')
+    .replace(/\[Plataforma\]|\{plataforma\}/g, plataformaNombre || 'la plataforma')
+    .replace(/\[Email\]|\{usuario\}|\{correo\}|\{email\}/g, credencialEmail || 'N/A')
+    .replace(/\[Fecha Inicio\]|\{fecha_pago\}|\{fecha_inicio\}/g, fechaPago)
+    .replace(/\[Fecha Corte\]|\{fecha_corte\}|\{nueva_fecha\}/g, newFechaVencimiento);
   const waTarget = proveedorTelefono ? formatWhatsAppTarget(proveedorTelefono) : '';
   const waUrl = waTarget ? `https://wa.me/${waTarget}?text=${encodeURIComponent(message)}` : null;
 
