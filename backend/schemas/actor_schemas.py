@@ -119,12 +119,21 @@ class ProveedorBase(BaseModel):
     nombre: str = Field(..., max_length=150, description="Nombre del proveedor")
     telefono: str = Field(..., max_length=60, description="Teléfono celular o username de WhatsApp único del proveedor")
     saldo_a_favor: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0.00"), description="Saldo a favor en pesos COP")
+    observaciones: Optional[str] = Field(default=None, description="Notas u observaciones del proveedor")
     enlaces: List[ProveedorEnlaceItem] = Field(default_factory=list, description="Enlaces de acceso o grupos del proveedor")
 
     @field_validator("telefono")
     @classmethod
     def validate_telefono(cls, v: str) -> str:
         return normalize_and_validate_contact(v)
+
+    @field_validator("observaciones")
+    @classmethod
+    def normalize_observaciones(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        return cleaned or None
 
 class ProveedorCreate(ProveedorBase):
     pass

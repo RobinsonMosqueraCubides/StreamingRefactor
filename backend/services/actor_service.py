@@ -130,7 +130,8 @@ async def create_proveedor(db: AsyncSession, proveedor: ProveedorCreate):
         db_proveedor = Proveedor(
             nombre=proveedor.nombre,
             telefono=proveedor.telefono,
-            saldo_a_favor=proveedor.saldo_a_favor
+            saldo_a_favor=proveedor.saldo_a_favor,
+            observaciones=proveedor.observaciones,
         )
         for item in (proveedor.enlaces or []):
             db_proveedor.enlaces.append(
@@ -156,6 +157,7 @@ async def update_proveedor(db: AsyncSession, proveedor_id: int, proveedor: Prove
         db_proveedor.nombre = proveedor.nombre
         db_proveedor.telefono = proveedor.telefono
         db_proveedor.saldo_a_favor = proveedor.saldo_a_favor
+        db_proveedor.observaciones = proveedor.observaciones
         db_proveedor.enlaces = [
             EnlaceProveedor(nombre=item.nombre or "Link", url=item.url)
             for item in (proveedor.enlaces or [])

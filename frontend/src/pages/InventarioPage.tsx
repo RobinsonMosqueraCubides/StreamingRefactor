@@ -41,6 +41,7 @@ export default function InventarioPage() {
   const [provNombre, setProvNombre] = useState('');
   const [provTelefono, setProvTelefono] = useState('');
   const [provSaldo, setProvSaldo] = useState<number | "">(0);
+  const [provObservaciones, setProvObservaciones] = useState('');
   const [provError, setProvError] = useState('');
   const [provLinks, setProvLinks] = useState<EnlaceProveedor[]>([]);
 
@@ -124,6 +125,7 @@ export default function InventarioPage() {
     setProvNombre('');
     setProvTelefono('');
     setProvSaldo(0);
+    setProvObservaciones('');
     setProvLinks([]);
     setProvError('');
     setIsProvModalOpen(true);
@@ -134,6 +136,7 @@ export default function InventarioPage() {
     setProvNombre(p.nombre);
     setProvTelefono(p.telefono);
     setProvSaldo(p.saldo_a_favor);
+    setProvObservaciones(p.observaciones || '');
     setProvLinks(Array.isArray(p.enlaces) ? p.enlaces.map(e => ({ nombre: e.nombre, url: e.url })) : []);
     setProvError('');
     setIsProvModalOpen(true);
@@ -148,6 +151,7 @@ export default function InventarioPage() {
         nombre: provNombre,
         telefono: provTelefono,
         saldo_a_favor: Number(provSaldo) || 0,
+        observaciones: provObservaciones.trim() || null,
         enlaces: provLinks
           .filter(l => l.url.trim() !== '')
           .map(l => ({ nombre: l.nombre.trim() || 'Link', url: l.url.trim() }))
@@ -374,6 +378,10 @@ export default function InventarioPage() {
         isOpen={isRenewOpen}
         onClose={() => setIsRenewOpen(false)}
         selectedCuenta={selectedCuenta}
+        proveedorNombre={(selectedCuenta?.proveedor || proveedores.find(p => p.id === selectedCuenta?.proveedor_id))?.nombre}
+        proveedorTelefono={(selectedCuenta?.proveedor || proveedores.find(p => p.id === selectedCuenta?.proveedor_id))?.telefono}
+        plataformaNombre={plataformas.find(p => p.id === selectedCuenta?.plataforma_id)?.nombre}
+        credencialEmail={credenciales.find(c => c.id === selectedCuenta?.credencial_id)?.email}
         onSubmit={handleApplyRenew}
       />
 
@@ -421,6 +429,19 @@ export default function InventarioPage() {
             }}
             min="0"
           />
+          <div className="flex flex-col gap-1.5 w-full">
+            <label htmlFor="prov-observaciones" className="text-xs font-medium text-brand-textMuted">
+              Notas / Observaciones
+            </label>
+            <textarea
+              id="prov-observaciones"
+              rows={3}
+              value={provObservaciones}
+              onChange={(e) => setProvObservaciones(e.target.value)}
+              placeholder="Ej. Horarios de atención, condiciones de garantía, medio de pago..."
+              className="w-full bg-brand-primary border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-brand-textPrimary placeholder-brand-textMuted/60 focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/20 resize-y"
+            />
+          </div>
           <ProveedorLinksInput links={provLinks} onChange={setProvLinks} />
           <div className="flex justify-end gap-2 pt-2 border-t border-slate-850">
             <Button type="button" variant="ghost" onClick={() => setIsProvModalOpen(false)}>

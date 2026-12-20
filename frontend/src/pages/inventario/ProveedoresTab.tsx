@@ -1,5 +1,5 @@
 import Button from '../../components/ui/Button';
-import { Users, Trash2, Edit2, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Users, Trash2, Edit2, AlertTriangle, ExternalLink, StickyNote } from 'lucide-react';
 import type { Proveedor } from '../../types';
 
 interface ProveedoresTabProps {
@@ -56,6 +56,15 @@ export default function ProveedoresTab({
                 <p className="text-xs text-slate-400">
                   Saldo a Favor: <strong className="text-cyan-400 font-mono">${p.saldo_a_favor.toLocaleString('es-CO')} COP</strong>
                 </p>
+                {p.observaciones && p.observaciones.trim() !== '' && (
+                  <div className="mt-2 bg-slate-900/60 border border-slate-800 rounded-lg p-2.5 space-y-1">
+                    <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-400/90">
+                      <StickyNote className="w-3 h-3" />
+                      <span>Notas</span>
+                    </div>
+                    <p className="text-xs text-slate-300 whitespace-pre-wrap break-words">{p.observaciones}</p>
+                  </div>
+                )}
                 {p.enlaces && p.enlaces.length > 0 && (
                   <div className="pt-1 flex flex-wrap gap-1.5">
                     {p.enlaces.map((lnk, idx) => (

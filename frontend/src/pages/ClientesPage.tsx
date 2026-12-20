@@ -8,7 +8,7 @@ import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
 import Select from '../components/ui/Select';
 import api from '../api/axios';
-import { Search, UserPlus, Phone, AtSign, ShieldAlert, ShieldCheck, Edit, ExternalLink } from 'lucide-react';
+import { Search, UserPlus, Phone, AtSign, ShieldAlert, ShieldCheck, Edit, ExternalLink, StickyNote } from 'lucide-react';
 import type { Cliente, Proveedor, EnlaceProveedor } from '../types';
 import ProveedorLinksInput from '../components/ui/ProveedorLinksInput';
 import { useMetadata } from '../context/MetadataContext';
@@ -52,6 +52,7 @@ const baseActorFormSchema = z.object({
   tipo: z.enum(['FINAL', 'REVENDEDOR']),
   dias_gracia_max: z.number().int().min(0, 'No puede ser negativo'),
   saldo_a_favor: z.number().min(0, 'No puede ser negativo'),
+  observaciones: z.string(),
 });
 
 type ActorFormValues = z.infer<typeof baseActorFormSchema>;
@@ -119,6 +120,7 @@ export default function ClientesPage() {
       tipo: 'FINAL',
       dias_gracia_max: 3,
       saldo_a_favor: 0,
+      observaciones: '',
     }
   });
 
@@ -161,6 +163,7 @@ export default function ClientesPage() {
       tipo: 'FINAL',
       dias_gracia_max: 3,
       saldo_a_favor: 0,
+      observaciones: '',
     });
     setProvLinks([]);
     setFormError('');
@@ -177,6 +180,7 @@ export default function ClientesPage() {
       tipo: 'tipo' in actor ? actor.tipo : 'FINAL',
       dias_gracia_max: 'dias_gracia_max' in actor ? actor.dias_gracia_max : 3,
       saldo_a_favor: 'saldo_a_favor' in actor ? actor.saldo_a_favor : 0,
+      observaciones: 'observaciones' in actor ? (actor.observaciones || '') : '',
     });
     setProvLinks('enlaces' in actor && Array.isArray(actor.enlaces) ? actor.enlaces.map(e => ({ nombre: e.nombre, url: e.url })) : []);
     setFormError('');
@@ -210,6 +214,7 @@ export default function ClientesPage() {
           nombre: data.nombre,
           telefono: data.telefono,
           saldo_a_favor: data.saldo_a_favor,
+          observaciones: data.observaciones?.trim() || null,
           enlaces: cleanLinks,
         };
         if (modalMode === 'add') {
@@ -419,6 +424,15 @@ export default function ClientesPage() {
                       ${proveedor.saldo_a_favor.toLocaleString('es-CO')} COP
                     </span>
                   </p>
+                  {proveedor.observaciones && proveedor.observaciones.trim() !== '' && (
+                    <div className="mt-2 bg-white/60 dark:bg-slate-950/60 border border-rose-200/70 dark:border-slate-800 rounded-lg p-2.5 space-y-1">
+                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-amber-400/90">
+                        <StickyNote className="w-3 h-3" />
+                        <span>Notas</span>
+                      </div>
+                      <p className="text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">{proveedor.observaciones}</p>
+                    </div>
+                  )}
                   {proveedor.enlaces && proveedor.enlaces.length > 0 && (
                     <div className="pt-1.5 flex flex-wrap gap-1.5">
                       {proveedor.enlaces.map((lnk, idx) => (
@@ -538,6 +552,18 @@ export default function ClientesPage() {
                 {...register('saldo_a_favor', { valueAsNumber: true })}
                 min={0}
               />
+              <div className="flex flex-col gap-1.5 w-full">
+                <label htmlFor="actor-prov-observaciones" className="text-xs font-medium text-brand-textMuted">
+                  Notas / Observaciones
+                </label>
+                <textarea
+                  id="actor-prov-observaciones"
+                  rows={3}
+                  placeholder="Ej. Horarios de atención, condiciones de garantía, medio de pago..."
+                  className="w-full bg-brand-primary border border-brand-border rounded-xl px-3.5 py-2.5 text-sm text-brand-textPrimary placeholder-brand-textMuted/60 focus:outline-none focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/20 resize-y"
+                  {...register('observaciones')}
+                />
+              </div>
               <ProveedorLinksInput links={provLinks} onChange={setProvLinks} />
             </>
           )}

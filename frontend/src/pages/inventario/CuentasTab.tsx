@@ -40,6 +40,7 @@ export default function CuentasTab({
   const [selectedProviderId, setSelectedProviderId] = useState<number | null>(null);
   const [vencimientoFilter, setVencimientoFilter] = useState<'todas' | 'dos_dias' | 'cinco_dias' | 'vencidas'>('todas');
   const [groupBy, setGroupBy] = useState<'none' | 'proveedor' | 'plataforma'>('none');
+  const [sortBy, setSortBy] = useState<'creacion_desc' | 'creacion_asc' | 'correo_asc' | 'correo_desc'>('creacion_desc');
   const [showPasswords, setShowPasswords] = useState<{[key: number]: boolean}>({});
 
   const getProveedorName = (provId: number) => {
@@ -278,6 +279,17 @@ export default function CuentasTab({
     return true;
   });
 
+  const sortedCuentas = [...filteredCuentas].sort((a, b) => {
+    if (sortBy === 'creacion_asc') return a.id - b.id;
+    if (sortBy === 'correo_asc') {
+      return getCredencialEmail(a.credencial_id).localeCompare(getCredencialEmail(b.credencial_id), 'es', { sensitivity: 'base' }) || (a.id - b.id);
+    }
+    if (sortBy === 'correo_desc') {
+      return getCredencialEmail(b.credencial_id).localeCompare(getCredencialEmail(a.credencial_id), 'es', { sensitivity: 'base' }) || (b.id - a.id);
+    }
+    return b.id - a.id;
+  });
+
   // Función para renderizar una cuenta individual
   const renderCuentaItem = (cuenta: CuentaMadre) => {
     const isExpanded = expandedCuentaId === cuenta.id;
@@ -498,11 +510,11 @@ export default function CuentasTab({
   const renderAgrupado = () => {
     if (groupBy === 'proveedor') {
       const grouped = proveedores.map(prov => {
-        const provCuentas = filteredCuentas.filter(c => c.proveedor_id === prov.id);
+        const provCuentas = sortedCuentas.filter(c => c.proveedor_id === prov.id);
         return { prov, cuentas: provCuentas };
       }).filter(g => g.cuentas.length > 0);
 
-      const sinProv = filteredCuentas.filter(c => !proveedores.some(p => p.id === c.proveedor_id));
+      const sinProv = sortedCuentas.filter(c => !proveedores.some(p => p.id === c.proveedor_id));
 
       return (
         <div className="space-y-6">
@@ -538,11 +550,11 @@ export default function CuentasTab({
 
     if (groupBy === 'plataforma') {
       const grouped = plataformas.map(plat => {
-        const platCuentas = filteredCuentas.filter(c => c.plataforma_id === plat.id);
+        const platCuentas = sortedCuentas.filter(c => c.plataforma_id === plat.id);
         return { plat, cuentas: platCuentas };
       }).filter(g => g.cuentas.length > 0);
 
-      const sinPlat = filteredCuentas.filter(c => !plataformas.some(p => p.id === c.plataforma_id));
+      const sinPlat = sortedCuentas.filter(c => !plataformas.some(p => p.id === c.plataforma_id));
 
       return (
         <div className="space-y-6">
@@ -578,7 +590,7 @@ export default function CuentasTab({
 
     return (
       <div className="space-y-3">
-        {filteredCuentas.map(renderCuentaItem)}
+        {sortedCuentas.map(renderCuentaItem)}
       </div>
     );
   };
@@ -698,13 +710,14 @@ export default function CuentasTab({
             <h2 className="text-sm font-bold text-slate-200">Listado de Cuentas Madre</h2>
             <p className="text-xs text-slate-500">Maneja accesos, perfiles de streaming e inventario general.</p>
           </div>
-          {(selectedPlatformId !== null || selectedProviderId !== null || searchTerm !== '' || vencimientoFilter !== 'todas') && (
+          {(selectedPlatformId !== null || selectedProviderId !== null || searchTerm !== '' || vencimientoFilter !== 'todas' || sortBy !== 'creacion_desc') && (
             <button
               onClick={() => {
                 setSelectedPlatformId(null);
                 setSelectedProviderId(null);
                 setSearchTerm('');
                 setVencimientoFilter('todas');
+                setSortBy('creacion_desc');
               }}
               className="text-[10px] font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 cursor-pointer bg-transparent border-none p-0"
             >
@@ -734,9 +747,9 @@ export default function CuentasTab({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:w-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto">
             {/* Filtro de Expiración */}
-            <div className="w-full sm:w-56">
+            <div className="w-full sm:w-52">
               <Select
                 value={vencimientoFilter}
                 onChange={(e) => setVencimientoFilter(e.target.value as any)}
@@ -745,6 +758,19 @@ export default function CuentasTab({
                 <option value="dos_dias">⚠️ Vence en 2 días o menos</option>
                 <option value="cinco_dias">Vence en 5 días o menos</option>
                 <option value="vencidas">🔴 Cuentas Vencidas</option>
+              </Select>
+            </div>
+
+            {/* Ordenamiento */}
+            <div className="w-full sm:w-52">
+              <Select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+              >
+                <option value="creacion_desc">Creación (más recientes)</option>
+                <option value="creacion_asc">Creación (más antiguas)</option>
+                <option value="correo_asc">Correo (A–Z)</option>
+                <option value="correo_desc">Correo (Z–A)</option>
               </Select>
             </div>
 

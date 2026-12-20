@@ -19,6 +19,7 @@ export interface Proveedor {
   nombre: string;
   telefono: string;
   saldo_a_favor: number;
+  observaciones?: string | null;
   enlaces?: EnlaceProveedor[];
 }
 

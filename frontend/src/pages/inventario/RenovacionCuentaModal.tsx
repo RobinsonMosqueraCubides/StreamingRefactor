@@ -1,38 +1,59 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
-import { addDaysToDateString } from '../../utils/dateUtils';
-import { AlertCircle } from 'lucide-react';
+import { addDaysToDateString, getLocalDateString } from '../../utils/dateUtils';
+import { AlertCircle, MessageCircle } from 'lucide-react';
+
+const formatWhatsAppTarget = (contacto: string) => {
+  return contacto
+    .trim()
+    .replace(/^https?:\/\/(www\.)?wa\.me\//i, '')
+    .replace(/^wa\.me\//i, '')
+    .split('?')[0]
+    .replace(/^@/, '')
+    .replace(/[+\s-]/g, '')
+    .replace(/\/+$/, '');
+};
 
 interface RenovacionCuentaModalProps {
   isOpen: boolean;
   onClose: () => void;
   selectedCuenta: any;
+  proveedorNombre?: string;
+  proveedorTelefono?: string | null;
+  plataformaNombre?: string;
+  credencialEmail?: string;
   onSubmit: (nuevaFechaVencimiento: string) => Promise<void>;
 }
 
-export default function RenovacionCuentaModal({ isOpen, onClose, selectedCuenta, onSubmit }: RenovacionCuentaModalProps) {
+export default function RenovacionCuentaModal({
+  isOpen,
+  onClose,
+  selectedCuenta,
+  proveedorNombre,
+  proveedorTelefono,
+  plataformaNombre,
+  credencialEmail,
+  onSubmit,
+}: RenovacionCuentaModalProps) {
   const [newFechaVencimiento, setNewFechaVencimiento] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
-  const timerRef = useRef<any>(null);
+  const [renewed, setRenewed] = useState(false);
 
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (selectedCuenta) {
+    setRenewed(false);
+    setError('');
+    setSuccess('');
+    if (selectedCuenta?.fecha_vencimiento) {
       const suggestedStr = addDaysToDateString(selectedCuenta.fecha_vencimiento, 30);
       setNewFechaVencimiento(suggestedStr);
-      setError('');
-      setSuccess('');
+    } else {
+      setNewFechaVencimiento('');
     }
-  }, [selectedCuenta]);
+  }, [selectedCuenta, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,9 +65,7 @@ export default function RenovacionCuentaModal({ isOpen, onClose, selectedCuenta,
     try {
       await onSubmit(newFechaVencimiento);
       setSuccess('¡Cuenta Madre renovada con éxito!');
-      timerRef.current = setTimeout(() => {
-        onClose();
-      }, 1000);
+      setRenewed(true);
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Error al renovar la Cuenta Madre.');
     } finally {
@@ -55,6 +74,16 @@ export default function RenovacionCuentaModal({ isOpen, onClose, selectedCuenta,
   };
 
   if (!selectedCuenta) return null;
+
+  const fechaPago = getLocalDateString();
+  const message = `Hola ${proveedorNombre || 'Proveedor'}, te aviso que se realizó la renovación el ${fechaPago} de la cuenta de ${plataformaNombre || 'la plataforma'} (${credencialEmail || 'N/A'}). Nueva fecha de vencimiento: ${newFechaVencimiento}.`;
+  const waTarget = proveedorTelefono ? formatWhatsAppTarget(proveedorTelefono) : '';
+  const waUrl = waTarget ? `https://wa.me/${waTarget}?text=${encodeURIComponent(message)}` : null;
+
+  const handleOpenWhatsApp = () => {
+    if (!waUrl) return;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Renovar Cuenta Madre (Proveedor)">
@@ -72,21 +101,65 @@ export default function RenovacionCuentaModal({ isOpen, onClose, selectedCuenta,
           </div>
         )}
 
+        <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-3 space-y-1 text-xs">
+          <p className="text-slate-400">
+            Plataforma: <strong className="text-slate-200">{plataformaNombre || 'N/A'}</strong>
+          </p>
+          <p className="text-slate-400 truncate">
+            Correo: <strong className="text-slate-200 font-mono">{credencialEmail || 'N/A'}</strong>
+          </p>
+          <p className="text-slate-400">
+            Proveedor: <strong className="text-slate-200">{proveedorNombre || 'Proveedor'}</strong>
+          </p>
+        </div>
+
         <Input
           label="Nueva Fecha de Vencimiento"
           type="date"
           value={newFechaVencimiento}
           onChange={(e) => setNewFechaVencimiento(e.target.value)}
+          disabled={renewed}
           required
         />
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-slate-850">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
-            Cancelar
-          </Button>
-          <Button type="submit" disabled={loading} className="bg-cyan-500 hover:bg-cyan-400 text-slate-955 font-bold">
-            {loading ? 'Procesando...' : 'Renovar Cuenta'}
-          </Button>
+        <div className="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-850">
+          {!renewed ? (
+            <>
+              <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleOpenWhatsApp}
+                disabled={!waUrl}
+                title={!waUrl ? 'Este proveedor no tiene teléfono o username registrado' : undefined}
+                leftIcon={<MessageCircle className="w-4 h-4" />}
+                className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+              >
+                Avisar por WhatsApp
+              </Button>
+              <Button type="submit" disabled={loading} className="bg-cyan-500 hover:bg-cyan-400 text-slate-955 font-bold">
+                {loading ? 'Procesando...' : 'Renovar Cuenta'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button type="button" variant="ghost" onClick={onClose}>
+                Cerrar
+              </Button>
+              <Button
+                type="button"
+                onClick={handleOpenWhatsApp}
+                disabled={!waUrl}
+                title={!waUrl ? 'Este proveedor no tiene teléfono o username registrado' : undefined}
+                leftIcon={<MessageCircle className="w-4 h-4" />}
+                className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold"
+              >
+                Avisar por WhatsApp
+              </Button>
+            </>
+          )}
         </div>
       </form>
     </Modal>
