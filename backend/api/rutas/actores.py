@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List
+from typing import List, Optional
 
 from db.database import get_db
 from schemas.actor_schemas import (
@@ -16,10 +16,14 @@ clientes_router = APIRouter(prefix="/clientes", tags=["Clientes"])
     "/",
     response_model=List[ClienteResponse],
     summary="Listar clientes",
-    description="Retorna una lista paginada de clientes registrados en el sistema."
+    description="Retorna los clientes registrados en el sistema ordenados por ID. Si se especifica `limit`, aplica paginación."
 )
-async def list_clientes(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db)):
-    """Obtener lista paginada de clientes."""
+async def list_clientes(
+    skip: int = Query(0, ge=0),
+    limit: Optional[int] = Query(None, ge=1),
+    db: AsyncSession = Depends(get_db)
+):
+    """Obtener lista de clientes ordenados por ID, con paginación opcional."""
     return await service.get_clientes(db, skip, limit)
 
 @clientes_router.get(
@@ -84,10 +88,14 @@ proveedores_router = APIRouter(prefix="/proveedores", tags=["Proveedores"])
     "/",
     response_model=List[ProveedorResponse],
     summary="Listar proveedores",
-    description="Retorna una lista paginada de todos los proveedores registrados."
+    description="Retorna los proveedores registrados ordenados por ID. Si se especifica `limit`, aplica paginación."
 )
-async def list_proveedores(skip: int = 0, limit: int = 100, db: AsyncSession = Depends(get_db)):
-    """Obtener lista paginada de proveedores."""
+async def list_proveedores(
+    skip: int = Query(0, ge=0),
+    limit: Optional[int] = Query(None, ge=1),
+    db: AsyncSession = Depends(get_db)
+):
+    """Obtener lista de proveedores ordenados por ID, con paginación opcional."""
     return await service.get_proveedores(db, skip, limit)
 
 @proveedores_router.get(

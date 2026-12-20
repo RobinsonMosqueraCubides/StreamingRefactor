@@ -1,3 +1,4 @@
+from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -11,8 +12,11 @@ from core.exceptions import BusinessRuleError
 
 # --- Cliente Services ---
 
-async def get_clientes(db: AsyncSession, skip: int = 0, limit: int = 100):
-    result = await db.execute(select(Cliente).offset(skip).limit(limit))
+async def get_clientes(db: AsyncSession, skip: int = 0, limit: Optional[int] = None):
+    stmt = select(Cliente).order_by(Cliente.id.asc()).offset(skip)
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    result = await db.execute(stmt)
     return result.scalars().all()
 
 async def get_cliente(db: AsyncSession, cliente_id: int):
@@ -101,13 +105,16 @@ async def delete_cliente(db: AsyncSession, cliente_id: int):
 
 # --- Proveedor Services ---
 
-async def get_proveedores(db: AsyncSession, skip: int = 0, limit: int = 100):
-    result = await db.execute(
+async def get_proveedores(db: AsyncSession, skip: int = 0, limit: Optional[int] = None):
+    stmt = (
         select(Proveedor)
         .options(selectinload(Proveedor.enlaces))
+        .order_by(Proveedor.id.asc())
         .offset(skip)
-        .limit(limit)
     )
+    if limit is not None:
+        stmt = stmt.limit(limit)
+    result = await db.execute(stmt)
     return result.scalars().all()
 
 async def get_proveedor(db: AsyncSession, proveedor_id: int):
