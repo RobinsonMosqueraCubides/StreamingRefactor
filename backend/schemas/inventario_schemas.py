@@ -3,7 +3,7 @@ from typing import Optional, List
 from decimal import Decimal
 from datetime import date
 import re
-from db.models import EstadoCuenta, EntidadFinanciera
+from db.models import EstadoCuenta, EntidadFinanciera, EstadoPago
 
 # --- Credencial Schemas ---
 
@@ -45,6 +45,11 @@ class PerfilUpdate(BaseModel):
 class PerfilResponse(PerfilBase):
     id: int
     cuenta_madre_id: int
+    reportado: bool = False
+    fecha_corte: Optional[date] = None
+    estado_pago: Optional[EstadoPago] = None
+    cliente_nombre: Optional[str] = None
+    venta_id: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 

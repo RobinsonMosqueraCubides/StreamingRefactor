@@ -40,6 +40,10 @@ export interface Perfil {
   pin: string | null;
   asignado: boolean;
   reportado?: boolean;
+  fecha_corte?: string | null;
+  estado_pago?: 'PAGADO' | 'PENDIENTE' | 'DIAS_ESPERA' | 'PAGO_PARCIAL' | null;
+  cliente_nombre?: string | null;
+  venta_id?: number | null;
 }
 
 export interface CuentaMadre {

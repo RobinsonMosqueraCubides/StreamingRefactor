@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import IntegrityError
-from db.models import Credencial, CuentaMadre, Perfil, Proveedor, Transaccion, EstadoCuenta, TipoTransaccion
+from db.models import Credencial, CuentaMadre, Perfil, Proveedor, Transaccion, EstadoCuenta, TipoTransaccion, DetalleVenta, Venta
 from db.database import get_or_404
 from schemas.inventario_schemas import (
     CredencialCreate, CredencialUpdate,
@@ -85,12 +85,52 @@ async def _populate_clave_plataforma(db: AsyncSession, cuenta: CuentaMadre):
                 return
     cuenta.clave_plataforma = None
 
+def _populate_perfiles_venta_info(cuenta: CuentaMadre) -> None:
+    legacy_detalles = sorted(
+        (d for d in (cuenta.detalles_venta or []) if d.perfil_id is None and d.venta is not None),
+        key=lambda d: d.id,
+        reverse=True,
+    )
+    legacy_detalle = legacy_detalles[0] if legacy_detalles else None
+
+    for perfil in (cuenta.perfiles or []):
+        if not perfil.asignado:
+            perfil.fecha_corte = None
+            perfil.estado_pago = None
+            perfil.cliente_nombre = None
+            perfil.venta_id = None
+            continue
+
+        direct_detalles = sorted(
+            (d for d in (perfil.detalles_venta or []) if d.venta is not None),
+            key=lambda d: d.id,
+            reverse=True,
+        )
+        detalle = direct_detalles[0] if direct_detalles else legacy_detalle
+
+        if detalle and detalle.venta:
+            perfil.fecha_corte = detalle.venta.fecha_corte
+            perfil.estado_pago = detalle.venta.estado_pago
+            perfil.cliente_nombre = detalle.venta.cliente.nombre if detalle.venta.cliente else None
+            perfil.venta_id = detalle.venta.id
+        else:
+            perfil.fecha_corte = None
+            perfil.estado_pago = None
+            perfil.cliente_nombre = None
+            perfil.venta_id = None
+
 async def get_cuentas_madre(db: AsyncSession, skip: int = 0, limit: int = 100):
     result = await db.execute(
         select(CuentaMadre)
         .where(CuentaMadre.estado != EstadoCuenta.CANCELADA)
         .options(
-            selectinload(CuentaMadre.perfiles),
+            selectinload(CuentaMadre.perfiles)
+                .selectinload(Perfil.detalles_venta)
+                .selectinload(DetalleVenta.venta)
+                .selectinload(Venta.cliente),
+            selectinload(CuentaMadre.detalles_venta)
+                .selectinload(DetalleVenta.venta)
+                .selectinload(Venta.cliente),
             selectinload(CuentaMadre.proveedor).selectinload(Proveedor.enlaces),
             selectinload(CuentaMadre.credencial)
         )
@@ -100,6 +140,7 @@ async def get_cuentas_madre(db: AsyncSession, skip: int = 0, limit: int = 100):
     cuentas = result.scalars().all()
     for c in cuentas:
         await _populate_clave_plataforma(db, c)
+        _populate_perfiles_venta_info(c)
     return cuentas
 
 async def get_cuenta_madre(db: AsyncSession, cuenta_id: int):
@@ -108,12 +149,19 @@ async def get_cuenta_madre(db: AsyncSession, cuenta_id: int):
         CuentaMadre,
         cuenta_id,
         options=[
-            selectinload(CuentaMadre.perfiles),
+            selectinload(CuentaMadre.perfiles)
+                .selectinload(Perfil.detalles_venta)
+                .selectinload(DetalleVenta.venta)
+                .selectinload(Venta.cliente),
+            selectinload(CuentaMadre.detalles_venta)
+                .selectinload(DetalleVenta.venta)
+                .selectinload(Venta.cliente),
             selectinload(CuentaMadre.proveedor).selectinload(Proveedor.enlaces),
             selectinload(CuentaMadre.credencial)
         ]
     )
     await _populate_clave_plataforma(db, cuenta)
+    _populate_perfiles_venta_info(cuenta)
     return cuenta
 
 
@@ -418,8 +466,7 @@ async def renovar_cuenta_madre(db: AsyncSession, cuenta_id: int, nueva_fecha_ven
         db.add(db_transaccion)
         
         await db.commit()
-        await db.refresh(db_cuenta)
-        return db_cuenta
+        return await get_cuenta_madre(db, db_cuenta.id)
     except Exception as e:
         await db.rollback()
         raise e

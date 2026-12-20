@@ -68,6 +68,52 @@ export default function CuentasTab({
     return 'text-rose-400 bg-rose-500/10 border-rose-500/20';
   };
 
+  const getPaymentStatusColor = (status: string) => {
+    if (status === 'PAGADO') return 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+    if (status === 'PAGO_PARCIAL') return 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+    return 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+  };
+
+  const renderPerfilCorteBadge = (fechaCorte: string) => {
+    const diffDays = getDaysDiff(fechaCorte);
+    if (diffDays < 0) {
+      return (
+        <span className="text-[10px] font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
+          Vencida ({Math.abs(diffDays)} {Math.abs(diffDays) === 1 ? 'día' : 'días'})
+        </span>
+      );
+    }
+    if (diffDays === 0) {
+      return (
+        <span className="text-[10px] font-bold text-red-400 bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+          Vence hoy
+        </span>
+      );
+    }
+    if (diffDays === 1) {
+      return (
+        <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md inline-flex items-center gap-1">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+          Vence mañana
+        </span>
+      );
+    }
+    if (diffDays === 2) {
+      return (
+        <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md inline-block">
+          Vence en 2 días
+        </span>
+      );
+    }
+    return (
+      <span className="text-[10px] font-semibold text-slate-400 bg-slate-900 border border-slate-800 px-2 py-0.5 rounded-md inline-block">
+        Faltan {diffDays} días
+      </span>
+    );
+  };
+
   // Helper checks
   const isExpiringSoon = (c: CuentaMadre) => {
     const diff = getDaysDiff(c.fecha_vencimiento);
@@ -397,13 +443,29 @@ export default function CuentasTab({
               
               <div className="overflow-hidden border border-slate-850 rounded-xl divide-y divide-slate-850">
                 {cuenta.perfiles && cuenta.perfiles.length > 0 ? (
-                  cuenta.perfiles.map((p: any) => (
-                    <div key={p.id} className="flex justify-between items-center p-3 text-xs bg-slate-950/20">
-                      <div className="space-y-1">
+                  cuenta.perfiles.map((p) => (
+                    <div key={p.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 p-3 text-xs bg-slate-950/20">
+                      <div className="space-y-1 min-w-0">
                         <p className="font-bold text-slate-300">{p.nombre_perfil}</p>
-                        <p className="text-[10px] text-slate-550 font-mono">PIN: {p.pin || 'N/A'}</p>
+                        <p className="text-[10px] text-slate-400 font-mono truncate">
+                          PIN: {p.pin || 'N/A'}
+                          {p.asignado && p.cliente_nombre && (
+                            <span className="font-sans"> · Cliente: {p.cliente_nombre}</span>
+                          )}
+                        </p>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                        {p.asignado && p.estado_pago && (
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${getPaymentStatusColor(p.estado_pago)}`}>
+                            {p.estado_pago}
+                          </span>
+                        )}
+                        {p.asignado && p.fecha_corte && (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-slate-400 font-mono">Corte: {p.fecha_corte}</span>
+                            {renderPerfilCorteBadge(p.fecha_corte)}
+                          </div>
+                        )}
                         <span className={`px-2 py-0.5 rounded-full border text-[9px] font-bold ${
                           p.asignado 
                             ? 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20' 
